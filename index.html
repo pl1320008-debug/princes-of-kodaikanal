@@ -1,0 +1,649 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Princes of Kodaikanal - Cottage Booking</title>
+
+<style>
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:Arial,sans-serif;background:linear-gradient(135deg,#fff4e6,#e8f7ff,#f4e8ff,#e7fff2);color:#24334a}
+header{background:linear-gradient(110deg,#102f63,#5b2c83,#b13f78,#e27b38);color:white;text-align:center;padding:22px 12px;box-shadow:0 5px 20px #182b5540}
+header h1{margin:0;font-size:30px;letter-spacing:2px;color:#fff7c2;text-shadow:0 2px 12px #fff5}
+header p{margin:7px 0 0;letter-spacing:2px}
+#todayDate{background:linear-gradient(90deg,#fff0c7,#d9f6ff,#f4dcff);text-align:center;padding:10px;color:#263b75;font-weight:bold}
+
+.hero{position:relative;min-height:516px;overflow:hidden;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:30px 15px;color:white;background:#102f63;border-bottom:5px solid #f5c95e}
+.hero-video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0}
+.hero::before{content:"";position:absolute;inset:0;background:#0007;z-index:1}
+.hero-content{position:relative;z-index:2}
+.hero h1{color:#ffd700;font-size:clamp(32px,6vw,58px);text-shadow:2px 3px 8px black;margin:0 0 15px}
+.hero p{font-size:20px;text-shadow:2px 2px 6px black}
+.video-mute{position:absolute;right:15px;bottom:15px;z-index:5;background:#172d65;color:white;border:2px solid white;border-radius:25px;padding:10px 18px;font-size:13px}
+.hero-mute{bottom:15px;right:15px}
+.section-title{text-align:center;color:#4b2878;margin:35px 10px 20px;font-size:clamp(25px,4vw,34px);text-shadow:0 2px 0 #fff}
+.cottages{max-width:1100px;margin:auto;padding:10px}
+.cottage-card,.form-box,.admin-box{background:linear-gradient(145deg,#fff,#f5faff 55%,#fff6fc);border-radius:14px;padding:20px;margin:20px auto;box-shadow:0 8px 25px #392b6b18;border:1px solid #c9b9ef}
+.cottage-card h2,.form-box h2,.admin-box h2{color:#57318b}
+.cottage-card:nth-child(3n+1){border-top:5px solid #e7a33d}
+.cottage-card:nth-child(3n+2){border-top:5px solid #36a6a0}
+.cottage-card:nth-child(3n){border-top:5px solid #a56bd0}
+.details{line-height:1.8}
+.facilities{background:linear-gradient(100deg,#e4f8ff,#fff0cf,#f6eaff);padding:12px;border-radius:9px;border:1px solid #d8c5ed;font-weight:bold;line-height:1.8;color:#34345d}
+.rate{background:linear-gradient(100deg,#fff0cf,#e4f8ff,#f6eaff);color:#34345d;padding:12px;border-radius:8px;line-height:1.8;border:1px solid #ead6a5}
+.photo-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px;margin-top:12px}
+.photo-grid img{width:100%;height:100px;object-fit:cover;border-radius:8px;cursor:pointer}
+.no-photos{color:#777;font-size:14px;padding:10px 0}
+button{background:linear-gradient(110deg,#176d91,#4c439b,#873e91);color:white;border:0;padding:12px 18px;border-radius:7px;cursor:pointer;font-weight:bold;margin:5px;box-shadow:0 3px 10px #263a7826}
+button:hover{background:linear-gradient(110deg,#0d526f,#392e82,#6c2c79)}
+button:disabled{opacity:.5;cursor:not-allowed}
+.book-btn{background:linear-gradient(110deg,#f0a52d,#e66a45,#c43c78);color:#fff}
+.book-btn:hover{background:linear-gradient(110deg,#d78917,#ca4f2e,#a72c65)}
+.form-box,.admin-box{max-width:850px;margin:25px auto}
+.form-box h2,.admin-box h2{text-align:center}
+input,select,textarea{width:100%;padding:12px;margin:7px 0 14px;border:1px solid #c9bde5;border-radius:6px;font-size:16px;background:#fff}
+input:focus,select:focus,textarea:focus{outline:2px solid #8b67cb;border-color:#8b67cb}
+label{font-weight:bold;color:#304c39;display:block}
+.notice{padding:12px;background:linear-gradient(100deg,#e7f8ff,#f6eaff);border-left:4px solid #7b59bb;border-radius:8px;margin:12px 0}
+#bookingMessage,#adminMessage,#loginMessage,#blockMessage{font-weight:bold;margin-top:12px;white-space:pre-wrap}
+#loginMessage{color:#a52b2b}
+#paymentArea{display:none;text-align:center;background:#fff8e7;padding:15px;border-radius:10px;margin:15px 0}
+#paymentQR{width:260px;max-width:90%;height:auto;max-height:360px;object-fit:contain;display:block;margin:12px auto}
+#qrPlaceholder{display:none;font-weight:bold;color:#9a6510}
+
+/* ADMIN PANEL HIDDEN UNTIL BUTTON CLICK */
+.admin-box{border-top:5px solid #e5a33b;display:none}
+.admin-box.admin-visible{display:block}
+
+.admin-section{border-top:1px solid #ddd;margin-top:20px;padding-top:15px}
+.booking-item{border:1px solid #ddd;padding:12px;border-radius:8px;margin:10px 0;overflow-wrap:anywhere}
+.booking-item h3{color:#174d38}
+.viewer{display:none;position:fixed;inset:0;background:#000e;z-index:9999;justify-content:center;align-items:center;flex-direction:column;padding:15px}
+.viewer img{max-width:95%;max-height:70vh;object-fit:contain;border-radius:8px}
+.viewer-controls{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;margin-top:12px}
+#photoCount{color:white;margin:8px}
+.close-viewer{position:absolute;top:12px;right:15px;background:#a22}
+footer{background:linear-gradient(110deg,#102f63,#542c83,#a13b70);color:white;text-align:center;padding:20px;margin-top:35px}
+footer a{color:#ffe99b;font-weight:bold;text-decoration:none}
+footer a:hover{text-decoration:underline}
+.hidden{display:none!important}
+#roomChoices{display:none;background:#f3f8f2;border:1px solid #cbd7cb;border-radius:8px;padding:10px;margin:-5px 0 15px}
+#roomChoices p{margin:5px 5px 10px;font-weight:bold;color:#174d38}
+.room-choice{background:white;color:#174d38;border:1px solid #b8cbb8;padding:12px 15px;margin:5px;min-width:75px}
+.room-choice.selected{background:#17613f;color:white}
+#selectedPhotos{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:10px 0}
+.preview-card{text-align:center;min-width:0}
+.preview-card img{width:100%;height:90px;object-fit:cover;border-radius:8px}
+.preview-card button{padding:8px 10px;font-size:12px}
+.small-note{font-size:13px;color:#666}
+.action-row{display:flex;flex-wrap:wrap;gap:5px}
+.danger{background:#a52b2b}
+.gold{background:#ad7816}
+
+.video-ending{position:relative;width:100%;padding:38px 14px 42px;text-align:center;background:linear-gradient(135deg,#102f63,#174e68,#542c83,#9b3c70);border-top:5px solid #f4c95d}
+.video-title{margin:0 0 20px;color:#ffe88b;font-size:clamp(25px,5vw,42px);letter-spacing:2px;text-shadow:0 0 12px #ffd76b88}
+.video-ending video{display:block;width:100%;max-width:1100px;height:auto;max-height:600px;object-fit:contain;margin:0 auto;background:#000;border:4px solid #f5d77d;border-radius:18px;box-shadow:0 0 25px #f5d77d88}
+.video-caption{color:#fff;font-weight:bold;letter-spacing:1px;margin:18px 0 8px}
+.bottom-video-wrap{position:relative;max-width:1100px;margin:auto}
+
+/* SMALL ADMIN BUTTON IN CORNER */
+.admin-login-corner{
+ position:fixed;
+ bottom:8px;
+ right:8px;
+ z-index:10000;
+ padding:4px 7px;
+ font-size:8px;
+ font-weight:normal;
+ border-radius:15px;
+ margin:0;
+ background:#263b75;
+ color:white;
+ opacity:0.35;
+ box-shadow:none;
+}
+.admin-login-corner:hover{opacity:0.8}
+
+@media(max-width:600px){
+header h1{font-size:23px}
+.hero{min-height:436px}
+.cottage-card{padding:15px}
+.form-box,.admin-box{margin:15px 10px;padding:16px}
+.video-ending{padding:28px 10px}
+.video-ending video{border-width:2px;border-radius:12px}
+}
+</style>
+</head>
+<body>
+
+<header>
+<h1>PRINCES OF KODAIKANAL</h1>
+<p>COTTAGE &amp; ROOM BOOKING</p>
+</header>
+
+<button type="button" class="admin-login-corner" onclick="toggleAdmin()">ADMIN</button>
+<div id="todayDate"></div>
+
+<section class="hero">
+<video id="topVideo" class="hero-video" autoplay muted loop playsinline preload="auto">
+<source src="/uploads/kodai.mp4" type="video/mp4">
+உங்கள் Browser இந்த வீடியோவை இயக்க முடியவில்லை.
+</video>
+<div class="hero-content">
+<h1>WELCOME TO KODAIKANAL</h1>
+<p>Discover the Beauty of Kodaikanal</p>
+</div>
+<button type="button" class="video-mute hero-mute" onclick="toggleVideoSound('topVideo',this)">🔇 SOUND ON</button>
+</section>
+
+<h2 class="section-title">OUR COTTAGES</h2>
+<section class="cottages">
+
+<div class="cottage-card">
+<h2>Regional Residency</h2>
+<div class="details">
+<p><b>Total Rooms:</b> 9 Rooms</p>
+<p><b>Room Numbers:</b> 101, 102, 103, 201, 202, 203, 204, 205, 206</p>
+<p class="facilities">📶 FREE Wi-Fi | ✨ LUXURY ROOMS | 👨‍👩‍👧 FAMILY ROOMS AVAILABLE | 🚗 FREE PARKING</p>
+<p><b>Location:</b> Bear Shola Falls Road, Kodaikanal 624101</p>
+<p><b>Distance from Kodaikanal Lake:</b> 700m - 1km</p>
+<p><b>Manager:</b> +91 8438438847</p>
+<p><b>Contact:</b> <a href="tel:6369677745">6369677745</a></p>
+</div>
+<div class="rate" id="rate-regional-residency"><b>Weekday Rate:</b> ₹1,500 - ₹2,000<br><b>Weekend Rate:</b> ₹2,000 - ₹3,000</div>
+<p>📍 Find Regional Residency</p>
+<a href="https://maps.app.goo.gl/bb3TpxqojDetg8Fq8" target="_blank" rel="noopener"><button type="button">GET DIRECTIONS</button></a>
+<h3>Room Photos</h3>
+<div id="photos-regional-residency" class="photo-grid"><p class="no-photos">Photos will be displayed here.</p></div>
+<button class="book-btn" onclick="chooseCottage('regional-residency')">Book Now</button>
+</div>
+
+<div class="cottage-card">
+<h2>Hill Heaven Homestay</h2>
+<div class="details">
+<p><b>Total Rooms:</b> 13 Rooms</p>
+<p><b>Room Numbers:</b> 101, 102, 103, 104, 105, 106, 201, 202, 203, CT1, CT2, CT3, CT4</p>
+<p class="facilities">📶 FREE Wi-Fi | ✨ LUXURY ROOMS | 👨‍👩‍👧 FAMILY ROOMS AVAILABLE | 🚗 FREE PARKING</p>
+<p><b>Location:</b> Bear Shola Falls Road, Kodaikanal 624101</p>
+<p><b>Distance from Kodaikanal Lake:</b> 700m - 1km</p>
+<p><b>Manager:</b> +91 73395 16840</p>
+<p><b>Contact:</b> <a href="tel:6369677745">6369677745</a></p>
+</div>
+<div class="rate" id="rate-hill-heaven-homestay"><b>Weekday Rate:</b> ₹1,500 - ₹1,800<br><b>Weekend Rate:</b> ₹2,000 - ₹3,000</div>
+<p>📍 Find Hill Heaven Homestay</p>
+<a href="https://maps.app.goo.gl/bb3TpxqojDetg8Fq8" target="_blank" rel="noopener"><button type="button">GET DIRECTIONS</button></a>
+<h3>Room Photos</h3>
+<div id="photos-hill-heaven-homestay" class="photo-grid"><p class="no-photos">Photos will be displayed here.</p></div>
+<button class="book-btn" onclick="chooseCottage('hill-heaven-homestay')">Book Now</button>
+</div>
+
+<div class="cottage-card">
+<h2>Velan Pleasant</h2>
+<div class="details">
+<p><b>Total Rooms:</b> 5 Rooms</p>
+<p><b>Room Numbers:</b> 101 Double, 102 Double, 103 Single, 104 Single, 105 Double</p>
+<p class="facilities">📶 FREE Wi-Fi | ✨ LUXURY ROOMS | 👨‍👩‍👧 FAMILY ROOMS AVAILABLE | 🚗 FREE PARKING</p>
+<p><b>Location:</b> Bear Shola Falls Road, Kodaikanal 624101</p>
+<p><b>Distance from Kodaikanal Lake:</b> 700m - 1km</p>
+<p><b>Manager:</b> +91 89030 91060</p>
+<p><b>Contact:</b> <a href="tel:6369677745">6369677745</a></p>
+</div>
+<div class="rate" id="rate-velan-pleasant"><b>Room Rate:</b> Contact for rate</div>
+<p>📍 Find Velan Pleasant Stay</p>
+<a href="https://maps.app.goo.gl/bb3TpxqojDetg8Fq8" target="_blank" rel="noopener"><button type="button">GET DIRECTIONS</button></a>
+<h3>Room Photos</h3>
+<div id="photos-velan-pleasant" class="photo-grid"><p class="no-photos">Photos will be displayed here.</p></div>
+<button class="book-btn" onclick="chooseCottage('velan-pleasant')">Book Now</button>
+</div>
+</section>
+
+<section class="form-box" id="booking">
+<h2>ROOM BOOKING</h2>
+<p class="notice">Please enter your details to send a booking request.</p>
+<form id="bookingForm">
+<label>Your Name</label><input type="text" id="customerName" required placeholder="Enter your name">
+<label>Mobile Number</label><input type="tel" id="customerPhone" required pattern="[0-9]{10}" maxlength="10" placeholder="10 digit mobile number">
+<label>Select Cottage</label>
+<select id="cottageSelect" required>
+<option value="">Choose Cottage</option>
+<option value="regional-residency">Regional Residency</option>
+<option value="hill-heaven-homestay">Hill Heaven Homestay</option>
+<option value="velan-pleasant">Velan Pleasant</option>
+</select>
+<label>Check-in Date</label><input type="date" id="checkin" required>
+<label>Check-out Date</label><input type="date" id="checkout" required>
+<label>Number of Guests</label><input type="number" id="guests" min="1" max="20" value="2" required>
+<label>Select Room</label>
+<select id="roomSelect" required><option value="">First select cottage and dates</option></select>
+<div id="roomChoices"><p>Available Rooms</p><div id="roomChoiceButtons"></div></div>
+<p id="availabilityMessage" class="small-note"></p>
+<label>Payment Method</label>
+<select id="paymentMethod" required>
+<option value="">Choose Payment Method</option>
+<option value="advance">Pay Advance</option>
+<option value="full">Full Payment</option>
+<option value="cash">Pay at Cottage</option>
+</select>
+<div id="paymentArea">
+<h3 id="paymentCottageName">Online Payment</h3>
+<p>Scan this cottage's UPI / GPay QR Code</p>
+<img id="paymentQR" src="" alt="Payment QR Code">
+<p id="qrPlaceholder">QR Code Coming Soon</p>
+<p>Payment will be confirmed after the cottage owner checks it.</p>
+</div>
+<button type="submit" id="bookingSubmit">SEND BOOKING REQUEST</button>
+</form>
+<div id="bookingMessage"></div>
+<p class="notice">Need booking help? Call us directly: <a href="tel:6369677745">6369677745</a></p>
+</section>
+
+<section class="admin-box" id="admin">
+<h2>ADMIN LOGIN</h2>
+<div id="adminLogin">
+<label>Admin Password</label><input type="password" id="adminPassword" placeholder="Enter admin password">
+<button type="button" onclick="adminLogin()">LOGIN</button>
+<div id="loginMessage"></div>
+</div>
+<div id="adminPanel" class="hidden">
+<h2>ADMIN DASHBOARD</h2><div id="adminMessage"></div>
+<div class="admin-section">
+<h3>Cottage Settings</h3>
+<label>Select Cottage</label>
+<select id="adminCottage" onchange="loadAdminSettings()">
+<option value="regional-residency">Regional Residency</option>
+<option value="hill-heaven-homestay">Hill Heaven Homestay</option>
+<option value="velan-pleasant">Velan Pleasant</option>
+</select>
+<label>Room Numbers (comma separated)</label><textarea id="adminRooms" rows="3"></textarea>
+<label>Weekday Price (₹)</label><input type="number" id="weekdayPrice" min="0">
+<label>Weekend Price (₹)</label><input type="number" id="weekendPrice" min="0">
+<label>Advance Percentage</label><input type="number" id="advancePercent" min="0" max="100">
+<button type="button" onclick="saveSettings()">SAVE COTTAGE SETTINGS</button>
+</div>
+<div class="admin-section">
+<h3>Upload Cottage Photos</h3>
+<p>Choose photos one by one. Maximum 20 photos per cottage. Existing photos will be kept.</p>
+<input type="file" id="photoFiles" accept="image/*">
+<div id="selectedPhotos"></div><p id="photoSelectionCount">0 photos selected</p>
+<button type="button" onclick="uploadPhotos()">UPLOAD ALL PHOTOS</button>
+</div>
+<div class="admin-section">
+<h3>Room Availability Control</h3>
+<p class="small-note">Choose a room and date range to block or unblock it manually.</p>
+<label>Cottage</label>
+<select id="blockCottage">
+<option value="regional-residency">Regional Residency</option>
+<option value="hill-heaven-homestay">Hill Heaven Homestay</option>
+<option value="velan-pleasant">Velan Pleasant</option>
+</select>
+<label>Room</label><select id="blockRoom"></select>
+<label>From Date (Check-in)</label><input type="date" id="blockCheckin">
+<label>To Date (Check-out)</label><input type="date" id="blockCheckout">
+<button type="button" onclick="changeRoomBlock('block')">MARK NOT AVAILABLE</button>
+<button type="button" class="gold" onclick="changeRoomBlock('unblock')">MAKE AVAILABLE</button>
+<div id="blockMessage"></div>
+</div>
+<div class="admin-section">
+<h3>Booking Requests &amp; History</h3>
+<button type="button" onclick="loadBookings(false)">REFRESH ACTIVE BOOKINGS</button>
+<button type="button" class="gold" onclick="loadBookings(true)">VIEW ARCHIVED BOOKINGS</button>
+<div id="bookingsList"></div>
+</div>
+<button type="button" onclick="adminLogout()">LOGOUT</button>
+</div>
+</section>
+
+<div class="viewer" id="photoViewer" onclick="closePhotoViewer()">
+<button class="close-viewer" onclick="event.stopPropagation();closePhotoViewer()">CLOSE ✕</button>
+<img id="largePhoto" src="" alt="Cottage Photo" onclick="event.stopPropagation()">
+<div class="viewer-controls" onclick="event.stopPropagation()">
+<button onclick="previousPhoto()">PREVIOUS</button><span id="photoCount">1 / 1</span><button onclick="nextPhoto()">NEXT</button>
+</div>
+</div>
+
+<footer>
+<h3>PRINCES OF KODAIKANAL</h3>
+<p>Cottage &amp; Room Booking</p><p>Enjoy Your Stay in Kodaikanal</p>
+<p>Booking Contact: <a href="tel:6369677745">6369677745</a></p>
+<p><a href="https://wa.me/916369677745" target="_blank" rel="noopener">WhatsApp Booking</a></p>
+<p>Instagram: <a href="https://www.instagram.com/Kodai_kutty_devil/" target="_blank" rel="noopener">@Kodai_kutty_devil</a></p>
+<p>Instagram: <a href="https://www.instagram.com/_tvk_comming_2026_/" target="_blank" rel="noopener">@_tvk_comming_2026_</a></p>
+</footer>
+
+<section class="video-ending" id="kodaiVideoSection">
+<h2 class="video-title">PRINCES OF KODAIKANAL</h2>
+<div class="bottom-video-wrap">
+<video id="kodaiVideo" muted loop playsinline preload="auto">
+<source src="/uploads/bottom-video.mp4" type="video/mp4">
+உங்கள் Browser இந்த வீடியோவை இயக்க முடியவில்லை.
+</video>
+<button type="button" class="video-mute" onclick="toggleVideoSound('kodaiVideo',this)">🔇 SOUND ON</button>
+</div>
+<p class="video-caption">✨ EXPERIENCE THE BEAUTY OF KODAIKANAL ✨</p>
+</section>
+
+<script>
+const cottageRooms={
+"regional-residency":["101","102","103","201","202","203","204","205","206"],
+"hill-heaven-homestay":["101","102","103","104","105","106","201","202","203","CT1","CT2","CT3","CT4"],
+"velan-pleasant":["101 Double","102 Double","103 Single","104 Single","105 Double"]
+};
+const cottageIds=Object.keys(cottageRooms);
+let allSettings={},adminToken="",currentPhotos=[],currentPhotoIndex=0,pendingPhotoFiles=[],previewUrls=[],archivedView=false,availableRoomNames=[];
+const $=id=>document.getElementById(id);
+const todayISO=new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().split("T")[0];
+$("todayDate").textContent=new Date().toLocaleDateString("en-IN",{weekday:"long",year:"numeric",month:"long",day:"numeric"});
+$("checkin").min=todayISO;$("checkout").min=todayISO;$("blockCheckin").min=todayISO;$("blockCheckout").min=todayISO;
+$("checkin").addEventListener("change",()=>{$("checkout").min=$("checkin").value||todayISO;refreshAvailability()});
+$("checkout").addEventListener("change",refreshAvailability);
+$("cottageSelect").addEventListener("change",refreshAvailability);
+$("blockCottage").addEventListener("change",loadBlockRooms);
+
+function toggleAdmin(){
+ const admin=$("admin");
+ admin.classList.toggle("admin-visible");
+ if(admin.classList.contains("admin-visible")){
+  admin.scrollIntoView({behavior:"smooth"});
+ }
+}
+
+function authHeaders(extra={}){return {...extra,Authorization:adminToken}}
+async function readResponse(response){
+ const text=await response.text();let data={};
+ try{data=text?JSON.parse(text):{}}catch{data={message:text||"Unexpected server response"}}
+ if(!response.ok)throw new Error(data.message||("Request failed: "+response.status));
+ return data;
+}
+function cottageName(id){return {"regional-residency":"Regional Residency","hill-heaven-homestay":"Hill Heaven Homestay","velan-pleasant":"Velan Pleasant"}[id]||id}
+function getRooms(id){
+ const saved=allSettings[id]?.rooms;
+ return typeof saved==="string"&&saved.trim()?saved.split(",").map(x=>x.trim()).filter(Boolean):(cottageRooms[id]||[]);
+}
+function chooseCottage(id){
+ $("cottageSelect").value=id;refreshAvailability();updatePaymentQR();$("booking").scrollIntoView({behavior:"smooth"});
+}
+function updateRoomSelect(rooms){
+ const sel=$("roomSelect"),previous=sel.value;
+ sel.innerHTML='<option value="">Choose Available Room</option>';
+ rooms.forEach(room=>{const option=document.createElement("option");option.value=room;option.textContent=room;sel.appendChild(option)});
+ if(rooms.includes(previous))sel.value=previous;
+ const box=$("roomChoiceButtons");box.innerHTML="";
+ rooms.forEach(room=>{
+  const button=document.createElement("button");button.type="button";button.className="room-choice";button.textContent=room;
+  button.onclick=()=>{sel.value=room;syncRoomButtons()};box.appendChild(button);
+ });
+ $("roomChoices").style.display=rooms.length?"block":"none";syncRoomButtons();
+}
+function syncRoomButtons(){
+ const selected=$("roomSelect").value;
+ document.querySelectorAll(".room-choice").forEach(button=>button.classList.toggle("selected",button.textContent===selected));
+}
+$("roomSelect").addEventListener("change",syncRoomButtons);
+
+async function refreshAvailability(){
+ const cottage=$("cottageSelect").value,checkin=$("checkin").value,checkout=$("checkout").value;
+ $("availabilityMessage").textContent="";availableRoomNames=[];
+ if(!cottage){updateRoomSelect([]);return}
+ if(!checkin||!checkout||checkout<=checkin){
+  updateRoomSelect(getRooms(cottage));$("availabilityMessage").textContent="Select check-in and check-out dates to check room availability.";return;
+ }
+ $("availabilityMessage").textContent="Checking available rooms...";
+ try{
+  const params=new URLSearchParams({cottage,checkin,checkout});
+  const data=await readResponse(await fetch("/api/availability?"+params.toString()));
+  availableRoomNames=Array.isArray(data.rooms)?data.rooms.map(item=>typeof item==="string"?item:item.room).filter(Boolean):[];
+  updateRoomSelect(availableRoomNames);
+  $("availabilityMessage").textContent=availableRoomNames.length?availableRoomNames.length+" room(s) available for selected dates.":"No rooms available for these dates.";
+ }catch(error){updateRoomSelect([]);$("availabilityMessage").textContent=error.message}
+}
+
+function updatePaymentQR(){
+ const cottage=$("cottageSelect").value,method=$("paymentMethod").value,area=$("paymentArea"),qr=$("paymentQR"),name=$("paymentCottageName"),placeholder=$("qrPlaceholder");
+ if(method!=="advance"&&method!=="full"){area.style.display="none";qr.removeAttribute("src");return}
+ area.style.display="block";
+ const qrDetails={
+ "regional-residency":{name:"Regional Residency",image:"/uploads/regional-residency-qr.jpg"},
+ "hill-heaven-homestay":{name:"Hill Heaven Homestay",image:"/uploads/hill-heaven-qr.jpg"}
+ };
+ const selected=qrDetails[cottage];
+ if(!selected){name.textContent="Velan Pleasant Payment";qr.style.display="none";qr.removeAttribute("src");placeholder.style.display="block";return}
+ name.textContent=selected.name+" Payment QR";placeholder.style.display="none";qr.style.display="block";qr.src=selected.image;
+ qr.onerror=function(){qr.style.display="none";placeholder.style.display="block"};
+}
+$("paymentMethod").addEventListener("change",updatePaymentQR);
+$("cottageSelect").addEventListener("change",updatePaymentQR);
+
+function renderRates(){
+ cottageIds.forEach(id=>{
+  const settings=allSettings[id]||{},box=$("rate-"+id);if(!box)return;
+  const weekday=Number(settings.weekdayPrice||0),weekend=Number(settings.weekendPrice||0);
+  if(weekday>0||weekend>0)box.innerHTML="<b>Weekday Rate:</b> "+(weekday?"₹"+weekday:"Not set")+"<br><b>Weekend Rate:</b> "+(weekend?"₹"+weekend:"Not set");
+ });
+}
+async function loadCottagePhotos(){
+ try{
+  const data=await readResponse(await fetch("/api/settings"));
+  allSettings=data.settings||data;
+  cottageIds.forEach(id=>{
+   const box=$("photos-"+id),photos=Array.isArray(allSettings[id]?.photos)?allSettings[id].photos:[];
+   box.innerHTML="";
+   if(!photos.length){box.innerHTML='<p class="no-photos">Photos will be displayed here.</p>';return}
+   photos.forEach((photo,index)=>{
+    const img=document.createElement("img");img.src=photo;img.alt=cottageName(id)+" photo";img.loading="lazy";img.onclick=()=>openPhotoViewer(photos,index);box.appendChild(img);
+   });
+  });
+  renderRates();
+ }catch(error){console.error(error)}
+}
+function openPhotoViewer(photos,index){currentPhotos=photos;currentPhotoIndex=index;$("photoViewer").style.display="flex";showCurrentPhoto()}
+function showCurrentPhoto(){if(!currentPhotos.length)return;$("largePhoto").src=currentPhotos[currentPhotoIndex];$("photoCount").textContent=(currentPhotoIndex+1)+" / "+currentPhotos.length}
+function nextPhoto(){if(!currentPhotos.length)return;currentPhotoIndex=(currentPhotoIndex+1)%currentPhotos.length;showCurrentPhoto()}
+function previousPhoto(){if(!currentPhotos.length)return;currentPhotoIndex=(currentPhotoIndex-1+currentPhotos.length)%currentPhotos.length;showCurrentPhoto()}
+function closePhotoViewer(){$("photoViewer").style.display="none"}
+
+$("bookingForm").addEventListener("submit",async function(event){
+ event.preventDefault();const message=$("bookingMessage"),button=$("bookingSubmit");
+ const booking={name:$("customerName").value.trim(),phone:$("customerPhone").value.trim(),cottage:$("cottageSelect").value,room:$("roomSelect").value,checkin:$("checkin").value,checkout:$("checkout").value,guests:Number($("guests").value),paymentMethod:$("paymentMethod").value};
+ if(!booking.room){message.textContent="Please select an available room.";return}
+ if(booking.checkout<=booking.checkin){message.textContent="Check-out date must be after check-in date.";return}
+ button.disabled=true;message.textContent="Sending booking request...";
+ try{
+  const result=await readResponse(await fetch("/api/booking",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(booking)}));
+  message.textContent=result.message||"Booking request received.";this.reset();$("paymentArea").style.display="none";$("roomSelect").innerHTML='<option value="">First select cottage and dates</option>';$("roomChoices").style.display="none";$("availabilityMessage").textContent="";
+ }catch(error){message.textContent=error.message}finally{button.disabled=false}
+});
+
+async function adminLogin(){
+ const message=$("loginMessage");message.textContent="Logging in...";
+ try{
+  const result=await readResponse(await fetch("/admin-login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({password:$("adminPassword").value})}));
+  adminToken=result.token;$("adminLogin").classList.add("hidden");$("adminPanel").classList.remove("hidden");$("adminPassword").value="";message.textContent="";
+  await loadAdminSettings();await loadBookings(false);await loadBlockRooms();$("adminMessage").textContent="Admin login successful.";
+ }catch(error){adminToken="";message.textContent=error.message}
+}
+async function loadAdminSettings(){
+ if(!adminToken)return;const id=$("adminCottage").value;
+ try{
+  const data=await readResponse(await fetch("/api/settings"));allSettings=data.settings||data;
+  const settings=allSettings[id]||{};
+  $("adminRooms").value=settings.rooms||cottageRooms[id].join(", ");
+  $("weekdayPrice").value=settings.weekdayPrice??"";$("weekendPrice").value=settings.weekendPrice??"";$("advancePercent").value=settings.advancePercent??30;clearPendingPhotos();
+ }catch(error){$("adminMessage").textContent=error.message}
+}
+async function saveSettings(){
+ const id=$("adminCottage").value,message=$("adminMessage"),rooms=$("adminRooms").value.trim(),weekday=Number($("weekdayPrice").value),weekend=Number($("weekendPrice").value),advance=Number($("advancePercent").value);
+ if(!rooms){message.textContent="Please enter room numbers.";return}
+ if(!Number.isFinite(weekday)||weekday<=0||!Number.isFinite(weekend)||weekend<=0){message.textContent="Enter valid weekday and weekend prices.";return}
+ if(!Number.isFinite(advance)||advance<0||advance>100){message.textContent="Advance percentage must be between 0 and 100.";return}
+ const settings={...allSettings,[id]:{...(allSettings[id]||{}),rooms,weekdayPrice:weekday,weekendPrice:weekend,advancePercent:advance}};
+ message.textContent="Saving settings...";
+ try{
+  const result=await readResponse(await fetch("/api/settings",{method:"POST",headers:authHeaders({"Content-Type":"application/json"}),body:JSON.stringify(settings)}));
+  allSettings=settings;renderRates();message.textContent=result.message||"Cottage settings saved successfully.";
+ }catch(error){message.textContent=error.message}
+}
+$("photoFiles").addEventListener("change",function(){
+ const file=this.files[0];this.value="";if(!file)return;
+ if(!file.type.startsWith("image/")){$("adminMessage").textContent="Please select an image file.";return}
+ if(pendingPhotoFiles.length>=20){$("adminMessage").textContent="Maximum 20 photos allowed.";return}
+ pendingPhotoFiles.push(file);renderSelectedPhotos();$("adminMessage").textContent="Photo selected. Press UPLOAD ALL PHOTOS.";
+});
+function renderSelectedPhotos(){
+ previewUrls.forEach(url=>URL.revokeObjectURL(url));previewUrls=[];$("selectedPhotos").innerHTML="";
+ pendingPhotoFiles.forEach((file,index)=>{
+  const card=document.createElement("div");card.className="preview-card";const img=document.createElement("img"),url=URL.createObjectURL(file);previewUrls.push(url);img.src=url;
+  const title=document.createElement("p");title.textContent="Photo "+(index+1);
+  const remove=document.createElement("button");remove.type="button";remove.textContent="REMOVE";remove.onclick=()=>{pendingPhotoFiles.splice(index,1);renderSelectedPhotos()};
+  card.append(img,title,remove);$("selectedPhotos").appendChild(card);
+ });
+ $("photoSelectionCount").textContent=pendingPhotoFiles.length+" photos selected";
+}
+function clearPendingPhotos(){pendingPhotoFiles=[];renderSelectedPhotos()}
+async function uploadPhotos(){
+ const id=$("adminCottage").value,message=$("adminMessage");if(!pendingPhotoFiles.length){message.textContent="Please select photos first.";return}
+ const formData=new FormData();pendingPhotoFiles.forEach(file=>formData.append("photos",file));message.textContent="Uploading photos...";
+ try{
+  const result=await readResponse(await fetch("/api/photos/"+encodeURIComponent(id),{method:"POST",headers:authHeaders(),body:formData}));
+  clearPendingPhotos();await loadCottagePhotos();message.textContent=result.message||"Photos uploaded successfully.";
+ }catch(error){message.textContent="Upload failed: "+error.message}
+}
+async function loadBlockRooms(){
+ const id=$("blockCottage").value,select=$("blockRoom");select.innerHTML="";let rooms=getRooms(id);
+ try{const data=await readResponse(await fetch("/api/settings"));allSettings=data.settings||data;rooms=getRooms(id)}catch(error){}
+ rooms.forEach(room=>{const option=document.createElement("option");option.value=room;option.textContent=room;select.appendChild(option)});
+}
+async function changeRoomBlock(action){
+ const message=$("blockMessage"),data={cottage:$("blockCottage").value,room:$("blockRoom").value,checkin:$("blockCheckin").value,checkout:$("blockCheckout").value,action};
+ if(!data.room||!data.checkin||!data.checkout||data.checkout<=data.checkin){message.textContent="Please select room and valid dates.";return}
+ const confirmText=action==="block"?"Mark this room unavailable for the selected dates?":"Remove the manual block for the selected dates?";
+ if(!confirm(confirmText))return;message.textContent="Updating room availability...";
+ try{const result=await readResponse(await fetch("/api/admin/blocks",{method:"POST",headers:authHeaders({"Content-Type":"application/json"}),body:JSON.stringify(data)}));message.textContent=result.message||"Room availability updated."}
+ catch(error){message.textContent=error.message}
+}
+async function loadBookings(showArchived=false){
+ archivedView=showArchived;const box=$("bookingsList");box.textContent="Loading bookings...";
+ try{
+  const url="/api/admin/bookings?archived="+(showArchived?"true":"false"),data=await readResponse(await fetch(url,{headers:authHeaders()})),bookings=Array.isArray(data)?data:(data.bookings||[]);
+  box.innerHTML="";if(!bookings.length){box.textContent=showArchived?"No archived bookings.":"No active booking requests.";return}
+  bookings.forEach(booking=>{
+   const item=document.createElement("div");item.className="booking-item";const title=document.createElement("h3");title.textContent=booking.name||"Customer";item.appendChild(title);
+   const details=document.createElement("p");details.textContent="Phone: "+booking.phone+" | Cottage: "+cottageName(booking.cottage)+" | Room: "+booking.room+" | Check-in: "+booking.checkin+" | Check-out: "+booking.checkout+" | Guests: "+booking.guests;item.appendChild(details);
+   if(booking.actualCheckout){const early=document.createElement("p");early.textContent="Actual Early Checkout: "+booking.actualCheckout;item.appendChild(early)}
+   const payment=document.createElement("p");payment.textContent="Total: ₹"+(booking.totalAmount||0)+" | Advance due: ₹"+(booking.advanceAmount||0)+" | Paid: ₹"+(booking.advancePaid||0)+" | Balance: ₹"+(booking.balanceAmount??0)+" | Payment: "+(booking.paymentStatus||"");item.appendChild(payment);
+   const statusLabel=document.createElement("label");statusLabel.textContent="Booking Status";const status=document.createElement("select");
+   ["Pending","Confirmed","Completed","Rejected","Cancelled"].forEach(value=>{const option=document.createElement("option");option.value=value;option.textContent=value;status.appendChild(option)});
+   status.value=booking.status||"Pending";item.append(statusLabel,status);
+   const paidLabel=document.createElement("label");paidLabel.textContent="Amount Received (₹)";const paid=document.createElement("input");paid.type="number";paid.min="0";paid.max=String(booking.totalAmount||0);paid.value=booking.advancePaid||0;item.append(paidLabel,paid);
+   const update=document.createElement("button");update.textContent="UPDATE BOOKING";update.onclick=()=>updateBooking(booking.id,{status:status.value,advancePaid:Number(paid.value)});item.appendChild(update);
+   if(!showArchived){
+    const earlyButton=document.createElement("button");earlyButton.className="gold";earlyButton.textContent="EARLY CHECKOUT";
+    earlyButton.onclick=()=>{const date=prompt("Enter actual checkout date (YYYY-MM-DD):",booking.checkout);if(date===null)return;if(!/^\d{4}-\d{2}-\d{2}$/.test(date)){alert("Please enter date as YYYY-MM-DD.");return}updateBooking(booking.id,{actualCheckout:date})};item.appendChild(earlyButton);
+    const archive=document.createElement("button");archive.className="gold";archive.textContent="ARCHIVE";archive.onclick=()=>{if(confirm("Move this booking to archive?"))updateBooking(booking.id,{archived:true})};item.appendChild(archive);
+   }else{
+    const restore=document.createElement("button");restore.textContent="RESTORE BOOKING";restore.onclick=()=>updateBooking(booking.id,{archived:false});item.appendChild(restore);
+   }
+   const remove=document.createElement("button");remove.className="danger";remove.textContent="PERMANENT DELETE";remove.onclick=()=>{if(confirm("Permanently delete this booking? This cannot be undone."))deleteBooking(booking.id)};item.appendChild(remove);box.appendChild(item);
+  });
+ }catch(error){box.textContent=error.message}
+}
+async function updateBooking(id,changes){
+ try{const result=await readResponse(await fetch("/api/admin/bookings/"+encodeURIComponent(id),{method:"PATCH",headers:authHeaders({"Content-Type":"application/json"}),body:JSON.stringify(changes)}));$("adminMessage").textContent=result.message||"Booking updated.";await loadBookings(archivedView)}
+ catch(error){$("adminMessage").textContent=error.message}
+}
+async function deleteBooking(id){
+ try{const result=await readResponse(await fetch("/api/admin/bookings/"+encodeURIComponent(id),{method:"DELETE",headers:authHeaders()}));$("adminMessage").textContent=result.message||"Booking deleted.";await loadBookings(archivedView)}
+ catch(error){$("adminMessage").textContent=error.message}
+}
+async function adminLogout(){
+ try{if(adminToken)await fetch("/admin-logout",{method:"POST",headers:authHeaders()})}catch(error){}
+ adminToken="";clearPendingPhotos();$("adminPanel").classList.add("hidden");$("adminLogin").classList.remove("hidden");$("bookingsList").innerHTML="";$("adminMessage").textContent="";$("loginMessage").textContent="Logged out.";
+}
+
+/* VIDEO SOUND CONTROL */
+const topVideo=$("topVideo");
+const bottomVideo=$("kodaiVideo");
+const bottomSection=$("kodaiVideoSection");
+
+let soundEnabled=false;
+let bottomVideoVisible=false;
+
+function updateSoundButtons(){
+ document.querySelectorAll(".video-mute").forEach(button=>{
+  button.textContent=soundEnabled?"🔊 SOUND OFF":"🔇 SOUND ON";
+ });
+}
+
+function applySoundPreference(){
+ [topVideo,bottomVideo].forEach(video=>{
+  video.muted=!soundEnabled;
+  video.volume=1;
+ });
+ updateSoundButtons();
+}
+
+async function startVideo(video){
+ if(!video)return;
+ video.muted=!soundEnabled;
+ video.volume=1;
+ try{
+  await video.play();
+ }catch(error){
+  video.muted=true;
+  soundEnabled=false;
+  updateSoundButtons();
+  video.play().catch(()=>{});
+ }
+}
+
+async function toggleVideoSound(id,button){
+ soundEnabled=!soundEnabled;
+ applySoundPreference();
+ const activeVideo=bottomVideoVisible?bottomVideo:topVideo;
+ if(soundEnabled){
+  try{
+   activeVideo.muted=false;
+   activeVideo.volume=1;
+   await activeVideo.play();
+  }catch(error){
+   soundEnabled=false;
+   applySoundPreference();
+   activeVideo.play().catch(()=>{});
+  }
+ }else{
+  applySoundPreference();
+  activeVideo.play().catch(()=>{});
+ }
+ updateSoundButtons();
+}
+
+/* WEBSITE OPEN: TOP VIDEO AUTOPLAY MUTED */
+topVideo.muted=true;
+bottomVideo.muted=true;
+topVideo.play().catch(()=>{});
+
+/* AUTOMATIC VIDEO SWITCH ON SCROLL */
+const videoObserver=new IntersectionObserver(entries=>{
+ entries.forEach(entry=>{
+  if(entry.target!==bottomSection)return;
+  if(entry.isIntersecting){
+   bottomVideoVisible=true;
+   topVideo.pause();
+   startVideo(bottomVideo);
+  }else{
+   bottomVideoVisible=false;
+   bottomVideo.pause();
+   startVideo(topVideo);
+  }
+ });
+},{threshold:0.25});
+videoObserver.observe(bottomSection);
+
+/* LOAD WEBSITE DATA */
+updateSoundButtons();
+loadCottagePhotos();
+updatePaymentQR();
+loadBlockRooms();
+</script>
+</body>
+</html>
