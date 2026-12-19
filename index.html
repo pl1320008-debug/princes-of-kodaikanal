@@ -1,0 +1,702 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Princes of Kodaikanal - Cottage Booking</title>
+
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#f3f6f1;color:#243329}
+header{background:#174d38;color:white;text-align:center;padding:22px}
+header h1{margin:0;font-size:28px}
+header p{margin:7px 0 0}
+.container{max-width:1100px;margin:auto;padding:18px}
+.hero{background:#dcebe0;text-align:center;padding:35px 15px;border-radius:12px;margin-bottom:20px}
+.hero h2{font-size:27px;margin:5px}
+.panel,.cottage,.booking-card{background:white;padding:18px;border-radius:12px;margin:15px 0;box-shadow:0 2px 9px #00000012}
+h2{color:#174d38}
+input,select,textarea,button{width:100%;padding:12px;margin:6px 0;border:1px solid #bbb;border-radius:7px;font-size:15px}
+button{background:#174d38;color:white;border:0;font-weight:bold;cursor:pointer}
+button.secondary{background:#64766b}
+button.danger{background:#a52b2b}
+button.small{width:auto;padding:8px 12px;margin:3px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
+.cottage img,.photo{width:100%;max-height:230px;object-fit:cover;border-radius:8px}
+.qr{max-width:240px;display:block;margin:12px auto}
+.message{padding:10px;border-radius:7px;background:#e7f2e9;margin:8px 0}
+.hidden{display:none}
+.muted{color:#66736a;font-size:13px}
+hr{border:0;border-top:1px solid #ddd;margin:18px 0}
+footer{text-align:center;padding:25px;color:#66736a}
+.admin-section{border:1px solid #d8e2da;padding:13px;border-radius:9px;margin:12px 0}
+</style>
+</head>
+
+<body>
+
+<header>
+<h1>PRINCES OF KODAIKANAL</h1>
+<p>Cottage & Room Booking</p>
+</header>
+
+<div class="container">
+
+<section class="hero">
+<h2>Find Your Perfect Stay</h2>
+<p>Book Your Dream Cottage in Kodaikanal</p>
+<p>Comfortable Rooms • Beautiful Location • Easy Booking</p>
+</section>
+
+<section class="panel">
+<h2>Our Cottages</h2>
+<div class="grid" id="cottageCards">
+<div class="cottage"><h3>Regional Residency</h3><p>Loading details...</p></div>
+<div class="cottage"><h3>Hill Heaven Homestay</h3><p>Loading details...</p></div>
+<div class="cottage"><h3>Velan Pleasant</h3><p>Loading details...</p></div>
+</div>
+</section>
+
+<section class="panel" id="booking">
+<h2>Room Booking</h2>
+
+<label>Your Name</label>
+<input id="guestName" type="text" placeholder="Enter your name">
+
+<label>Mobile Number</label>
+<input id="guestPhone" type="tel" placeholder="Enter mobile number">
+
+<label>Select Cottage</label>
+<select id="bookCottage">
+<option value="regional-residency">Regional Residency</option>
+<option value="hill-heaven-homestay">Hill Heaven Homestay</option>
+<option value="velan-pleasant">Velan Pleasant</option>
+</select>
+
+<label>Check-in Date</label>
+<input id="checkin" type="date">
+
+<label>Check-out Date</label>
+<input id="checkout" type="date">
+
+<label>Guests</label>
+<input id="guests" type="number" min="1" value="1">
+
+<button type="button" onclick="checkAvailability()">Check Available Rooms</button>
+<div id="availabilityMessage" class="message hidden"></div>
+
+<label>Select Room</label>
+<select id="bookRoom">
+<option value="">First check availability</option>
+</select>
+
+<label>Payment Method</label>
+<select id="paymentMethod" onchange="showPaymentQR()">
+<option value="advance">Pay Advance</option>
+<option value="full">Pay Full Amount</option>
+<option value="cash">Pay on Arrival</option>
+</select>
+
+<div id="paymentQR" class="hidden"></div>
+
+<button type="button" onclick="submitBooking()">Submit Booking Request</button>
+<div id="bookingMessage"></div>
+</section>
+
+<hr>
+
+<section class="panel">
+<h2>Admin Login</h2>
+<input id="adminPassword" type="password" placeholder="Admin Password">
+<button type="button" onclick="adminLogin()">Login</button>
+<div id="adminMessage"></div>
+</section>
+
+<section id="adminPanel" class="panel hidden">
+<h2>Admin Dashboard</h2>
+<p id="adminWelcome">Admin Panel</p>
+<button class="secondary" onclick="loadDashboard()">Refresh Dashboard</button>
+
+<div class="admin-section">
+<h3>Cottage Settings</h3>
+<label>Select Cottage</label>
+<select id="adminCottage" onchange="loadCottageSettings()">
+<option value="regional-residency">Regional Residency</option>
+<option value="hill-heaven-homestay">Hill Heaven Homestay</option>
+<option value="velan-pleasant">Velan Pleasant</option>
+</select>
+
+<label>Room Numbers (comma separated)</label>
+<textarea id="adminRooms" rows="3" placeholder="101,102,103,201"></textarea>
+
+<label>Weekday Price (per night)</label>
+<input id="weekdayPrice" type="number" min="0">
+
+<label>Weekend Price (per night)</label>
+<input id="weekendPrice" type="number" min="0">
+
+<label>Advance Percentage</label>
+<input id="advancePercent" type="number" min="0" max="100">
+
+<button onclick="saveSettings()">Save Cottage Settings</button>
+<div id="settingsMessage"></div>
+</div>
+
+<div class="admin-section">
+<h3>Upload Cottage Photos</h3>
+<label>Select Photos (maximum 20 per cottage)</label>
+<input id="cottagePhotos" type="file" accept="image/*" multiple>
+<button onclick="uploadPhotos()">Upload Photos</button>
+<div id="photoMessage"></div>
+</div>
+
+<div class="admin-section">
+<h3>Room Block / Unblock</h3>
+
+<label>Cottage</label>
+<select id="blockCottage">
+<option value="regional-residency">Regional Residency</option>
+<option value="hill-heaven-homestay">Hill Heaven Homestay</option>
+<option value="velan-pleasant">Velan Pleasant</option>
+</select>
+
+<label>Room Number</label>
+<input id="blockRoom" placeholder="Example: 101">
+
+<label>From Date</label>
+<input id="blockCheckin" type="date">
+
+<label>To Date</label>
+<input id="blockCheckout" type="date">
+
+<button onclick="changeRoomBlock('block')">Block Room</button>
+<button class="secondary" onclick="changeRoomBlock('unblock')">Unblock Room</button>
+<div id="blockMessage"></div>
+<h4>Current Room Blocks</h4>
+<div id="blockList"></div>
+</div>
+
+<div class="admin-section">
+<h3>Booking Management</h3>
+<button onclick="loadBookings(false)">Active Bookings</button>
+<button class="secondary" onclick="loadBookings(true)">Booking History / Archived</button>
+<div id="bookingList"></div>
+</div>
+
+<button class="danger" onclick="adminLogout()">Logout</button>
+</section>
+
+</div>
+
+<footer>
+<p>Princes of Kodaikanal</p>
+<p>Kodaikanal, Tamil Nadu</p>
+</footer>
+
+<script>
+const cottageNames = {
+ "regional-residency":"Regional Residency",
+ "hill-heaven-homestay":"Hill Heaven Homestay",
+ "velan-pleasant":"Velan Pleasant"
+};
+
+const qrImages = {
+ "regional-residency":"/uploads/regional-residency-qr.jpg",
+ "hill-heaven-homestay":"/uploads/hill-heaven-qr.jpg"
+};
+
+let adminToken = "";
+let settingsData = {};
+let currentBookings = [];
+
+function escapeHTML(value){
+ return String(value ?? "").replace(/[&<>"']/g, c => ({
+  "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+ }[c]));
+}
+
+function authHeaders(){
+ return {"Authorization":adminToken};
+}
+
+async function api(url,options={}){
+ const headers = {...(options.headers || {})};
+ if(adminToken) headers.Authorization = adminToken;
+
+ const response = await fetch(url,{...options,headers});
+ let data={};
+ try{data=await response.json()}catch(e){}
+
+ if(!response.ok){
+  throw new Error(data.message || "Request failed");
+ }
+ return data;
+}
+
+function showMessage(id,message){
+ const element=document.getElementById(id);
+ element.textContent=message;
+ element.classList.remove("hidden");
+}
+
+async function loadPublicSettings(){
+ try{
+  settingsData=await api("/api/settings");
+  renderCottages();
+ }catch(error){
+  console.log(error);
+ }
+}
+
+function renderCottages(){
+ const area=document.getElementById("cottageCards");
+ area.innerHTML="";
+
+ Object.keys(cottageNames).forEach(id=>{
+  const s=settingsData[id] || {};
+  const photos=Array.isArray(s.photos)?s.photos:[];
+  const photoHTML=photos.map(src=>
+   `<img src="${escapeHTML(src)}" alt="Cottage photo">`
+  ).join("");
+
+  const card=document.createElement("div");
+  card.className="cottage";
+  card.innerHTML=`
+   <h3>${escapeHTML(cottageNames[id])}</h3>
+   ${photoHTML}
+   <p><b>Rooms:</b> ${escapeHTML(s.rooms || "Contact for details")}</p>
+   <p><b>Weekday Rate:</b> ₹${escapeHTML(s.weekdayPrice || 0)}</p>
+   <p><b>Weekend Rate:</b> ₹${escapeHTML(s.weekendPrice || 0)}</p>
+   <p><b>Location:</b> Bear Shola Falls Road, Kodaikanal</p>
+   <button onclick="selectCottage('${id}')">Book This Cottage</button>
+  `;
+  area.appendChild(card);
+ });
+}
+
+function selectCottage(id){
+ document.getElementById("bookCottage").value=id;
+ document.getElementById("bookRoom").innerHTML='<option value="">Check availability first</option>';
+ document.getElementById("booking").scrollIntoView({behavior:"smooth"});
+}
+
+async function checkAvailability(){
+ const cottage=document.getElementById("bookCottage").value;
+ const checkin=document.getElementById("checkin").value;
+ const checkout=document.getElementById("checkout").value;
+ const roomSelect=document.getElementById("bookRoom");
+ const message=document.getElementById("availabilityMessage");
+
+ roomSelect.innerHTML="";
+ message.classList.remove("hidden");
+ message.textContent="Checking availability...";
+
+ if(!checkin || !checkout || checkout<=checkin){
+  message.textContent="Please select valid check-in and check-out dates.";
+  return;
+ }
+
+ try{
+  const data=await api(
+   `/api/availability?cottage=${encodeURIComponent(cottage)}&checkin=${encodeURIComponent(checkin)}&checkout=${encodeURIComponent(checkout)}`
+  );
+
+  if(!data.rooms || data.rooms.length===0){
+   message.textContent="No rooms available for these dates.";
+   roomSelect.innerHTML='<option value="">No rooms available</option>';
+   return;
+  }
+
+  roomSelect.innerHTML='<option value="">Select Room</option>'+
+   data.rooms.map(room=>
+    `<option value="${escapeHTML(room)}">${escapeHTML(room)}</option>`
+   ).join("");
+
+  message.textContent=data.rooms.length+" room(s) available.";
+ }catch(error){
+  message.textContent=error.message;
+ }
+}
+
+function showPaymentQR(){
+ const method=document.getElementById("paymentMethod").value;
+ const cottage=document.getElementById("bookCottage").value;
+ const area=document.getElementById("paymentQR");
+
+ if(method==="cash"){
+  area.classList.add("hidden");
+  area.innerHTML="";
+  return;
+ }
+
+ const qr=qrImages[cottage];
+
+ area.classList.remove("hidden");
+
+ if(qr){
+  area.innerHTML=`
+   <p><b>Scan this cottage payment QR code</b></p>
+   <img class="qr" src="${qr}" alt="Payment QR code">
+   <p class="muted">Please check the cottage name before making payment.</p>
+  `;
+ }else{
+  area.innerHTML="<p>Payment QR code has not been added for this cottage yet. Please contact the admin.</p>";
+ }
+}
+
+document.getElementById("bookCottage").addEventListener("change",()=>{
+ document.getElementById("bookRoom").innerHTML='<option value="">Check availability first</option>';
+ showPaymentQR();
+});
+
+async function submitBooking(){
+ const booking={
+  name:document.getElementById("guestName").value.trim(),
+  phone:document.getElementById("guestPhone").value.trim(),
+  cottage:document.getElementById("bookCottage").value,
+  room:document.getElementById("bookRoom").value,
+  checkin:document.getElementById("checkin").value,
+  checkout:document.getElementById("checkout").value,
+  guests:document.getElementById("guests").value,
+  paymentMethod:document.getElementById("paymentMethod").value
+ };
+
+ const message=document.getElementById("bookingMessage");
+ message.textContent="Sending booking request...";
+
+ try{
+  const data=await api("/api/booking",{
+   method:"POST",
+   headers:{"Content-Type":"application/json"},
+   body:JSON.stringify(booking)
+  });
+
+  message.innerHTML="";
+  const result=document.createElement("div");
+  result.className="message";
+  result.textContent="Booking request received. Booking ID: "+data.booking.id+
+   ". Status: "+data.booking.status+". Advance amount: ₹"+data.booking.advanceAmount+
+   ". Please wait for admin confirmation.";
+  message.appendChild(result);
+  document.getElementById("bookRoom").innerHTML='<option value="">Check availability again</option>';
+ }catch(error){
+  message.textContent=error.message;
+ }
+}
+
+/* ADMIN LOGIN */
+async function adminLogin(){
+ const password=document.getElementById("adminPassword").value;
+ const message=document.getElementById("adminMessage");
+ message.textContent="Logging in...";
+
+ try{
+  const response=await fetch("/admin-login",{
+   method:"POST",
+   headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({password})
+  });
+
+  const data=await response.json();
+  if(!response.ok) throw new Error(data.message || "Login failed");
+
+  adminToken=data.token;
+  document.getElementById("adminPanel").classList.remove("hidden");
+  message.textContent="Login successful.";
+  document.getElementById("adminPassword").value="";
+
+  await loadDashboard();
+ }catch(error){
+  message.textContent=error.message;
+ }
+}
+
+async function loadDashboard(){
+ await loadAdminSettings();
+ await loadBookings(false);
+ await loadBlocks();
+}
+
+async function loadAdminSettings(){
+ try{
+  settingsData=await api("/api/settings");
+  loadCottageSettings();
+  renderCottages();
+ }catch(error){
+  document.getElementById("settingsMessage").textContent=error.message;
+ }
+}
+
+function loadCottageSettings(){
+ const id=document.getElementById("adminCottage").value;
+ const s=settingsData[id] || {};
+
+ document.getElementById("adminRooms").value=s.rooms || "";
+ document.getElementById("weekdayPrice").value=s.weekdayPrice ?? "";
+ document.getElementById("weekendPrice").value=s.weekendPrice ?? "";
+ document.getElementById("advancePercent").value=s.advancePercent ?? 30;
+}
+
+async function saveSettings(){
+ const id=document.getElementById("adminCottage").value;
+ const message=document.getElementById("settingsMessage");
+
+ const rooms=document.getElementById("adminRooms").value.trim();
+ const weekdayPrice=Number(document.getElementById("weekdayPrice").value);
+ const weekendPrice=Number(document.getElementById("weekendPrice").value);
+ const advancePercent=Number(document.getElementById("advancePercent").value);
+
+ if(!rooms){
+  message.textContent="Please enter room numbers.";
+  return;
+ }
+
+ if(!Number.isFinite(weekdayPrice) || weekdayPrice<=0 ||
+    !Number.isFinite(weekendPrice) || weekendPrice<=0){
+  message.textContent="Enter valid weekday and weekend prices.";
+  return;
+ }
+
+ if(!Number.isFinite(advancePercent) || advancePercent<0 || advancePercent>100){
+  message.textContent="Advance percentage must be between 0 and 100.";
+  return;
+ }
+
+ const updated={
+  ...settingsData,
+  [id]:{
+   ...(settingsData[id] || {}),
+   rooms,
+   weekdayPrice,
+   weekendPrice,
+   advancePercent
+  }
+ };
+
+ message.textContent="Saving...";
+
+ try{
+  const data=await api("/api/settings",{
+   method:"POST",
+   headers:{"Content-Type":"application/json"},
+   body:JSON.stringify(updated)
+  });
+
+  settingsData=updated;
+  message.textContent=data.message || "Settings saved.";
+  renderCottages();
+ }catch(error){
+  message.textContent=error.message;
+ }
+}
+
+/* PHOTO UPLOAD */
+async function uploadPhotos(){
+ const id=document.getElementById("adminCottage").value;
+ const files=document.getElementById("cottagePhotos").files;
+ const message=document.getElementById("photoMessage");
+
+ if(!files.length){
+  message.textContent="Please select photos first.";
+  return;
+ }
+
+ const formData=new FormData();
+ for(const file of files) formData.append("photos",file);
+
+ message.textContent="Uploading...";
+
+ try{
+  const data=await api("/api/photos/"+encodeURIComponent(id),{
+   method:"POST",
+   body:formData
+  });
+
+  message.textContent=data.message || "Photos uploaded.";
+  document.getElementById("cottagePhotos").value="";
+  await loadAdminSettings();
+ }catch(error){
+  message.textContent=error.message;
+ }
+}
+
+/* ROOM BLOCK AND UNBLOCK */
+async function changeRoomBlock(action){
+ const body={
+  cottage:document.getElementById("blockCottage").value,
+  room:document.getElementById("blockRoom").value.trim(),
+  checkin:document.getElementById("blockCheckin").value,
+  checkout:document.getElementById("blockCheckout").value,
+  action
+ };
+
+ const message=document.getElementById("blockMessage");
+
+ if(!body.room || !body.checkin || !body.checkout || body.checkout<=body.checkin){
+  message.textContent="Please enter room and valid dates.";
+  return;
+ }
+
+ try{
+  const data=await api("/api/admin/blocks",{
+   method:"POST",
+   headers:{"Content-Type":"application/json"},
+   body:JSON.stringify(body)
+  });
+
+  message.textContent=data.message;
+  await loadBlocks();
+ }catch(error){
+  message.textContent=error.message;
+ }
+}
+
+async function loadBlocks(){
+ const area=document.getElementById("blockList");
+
+ try{
+  const blocks=await api("/api/admin/blocks");
+
+  if(!blocks.length){
+   area.textContent="No room blocks.";
+   return;
+  }
+
+  area.innerHTML=blocks.map(block=>`
+   <div class="booking-card">
+    <b>${escapeHTML(cottageNames[block.cottage] || block.cottage)}</b>
+    <p>Room: ${escapeHTML(block.room)}</p>
+    <p>${escapeHTML(block.checkin)} to ${escapeHTML(block.checkout)}</p>
+   </div>
+  `).join("");
+ }catch(error){
+  area.textContent=error.message;
+ }
+}
+
+/* BOOKING HISTORY */
+async function loadBookings(archived=false){
+ const area=document.getElementById("bookingList");
+ area.textContent="Loading bookings...";
+
+ try{
+  const bookings=await api("/api/admin/bookings?archived="+archived);
+  currentBookings=bookings;
+
+  if(!bookings.length){
+   area.textContent="No bookings found.";
+   return;
+  }
+
+  area.innerHTML=bookings.map(b=>`
+   <div class="booking-card">
+    <h3>${escapeHTML(b.name)}</h3>
+    <p><b>Booking ID:</b> ${escapeHTML(b.id)}</p>
+    <p><b>Phone:</b> ${escapeHTML(b.phone)}</p>
+    <p><b>Cottage:</b> ${escapeHTML(cottageNames[b.cottage] || b.cottage)}</p>
+    <p><b>Room:</b> ${escapeHTML(b.room)}</p>
+    <p><b>Dates:</b> ${escapeHTML(b.checkin)} to ${escapeHTML(b.actualCheckout || b.checkout)}</p>
+    <p><b>Guests:</b> ${escapeHTML(b.guests)}</p>
+    <p><b>Total:</b> ₹${escapeHTML(b.totalAmount)}</p>
+    <p><b>Advance expected:</b> ₹${escapeHTML(b.advanceAmount)}</p>
+    <p><b>Paid:</b> ₹${escapeHTML(b.advancePaid)}</p>
+    <p><b>Balance:</b> ₹${escapeHTML(b.balanceAmount)}</p>
+    <p><b>Status:</b> ${escapeHTML(b.status)}</p>
+    <p><b>Payment:</b> ${escapeHTML(b.paymentStatus)}</p>
+
+    <label>Booking Status</label>
+    <select id="status-${b.id}">
+     ${["Pending","Confirmed","Completed","Rejected","Cancelled"].map(s=>
+      `<option value="${s}" ${b.status===s?"selected":""}>${s}</option>`
+     ).join("")}
+    </select>
+
+    <label>Amount Paid (₹)</label>
+    <input id="paid-${b.id}" type="number" min="0" max="${Number(b.totalAmount)}" value="${Number(b.advancePaid)||0}">
+
+    <label>Early Checkout Date (optional)</label>
+    <input id="early-${b.id}" type="date">
+
+    <button class="small" onclick="updateBooking('${b.id}')">Save Booking Update</button>
+    <button class="small secondary" onclick="archiveBooking('${b.id}',${!archived})">${archived?"Restore Booking":"Archive Booking"}</button>
+    <button class="small danger" onclick="deleteBooking('${b.id}')">Permanently Delete</button>
+   </div>
+  `).join("");
+
+ }catch(error){
+  area.textContent=error.message;
+ }
+}
+
+async function updateBooking(id){
+ const status=document.getElementById("status-"+id).value;
+ const paid=Number(document.getElementById("paid-"+id).value);
+ const early=document.getElementById("early-"+id).value;
+ const original=currentBookings.find(b=>b.id===id);
+
+ const body={status,advancePaid:paid};
+ if(early) body.actualCheckout=early;
+
+ try{
+  await api("/api/admin/bookings/"+encodeURIComponent(id),{
+   method:"PATCH",
+   headers:{"Content-Type":"application/json"},
+   body:JSON.stringify(body)
+  });
+
+  alert("Booking updated successfully.");
+  await loadBookings(Boolean(original && original.archived));
+ }catch(error){
+  alert(error.message);
+ }
+}
+
+async function archiveBooking(id,archived){
+ try{
+  await api("/api/admin/bookings/"+encodeURIComponent(id),{
+   method:"PATCH",
+   headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({archived})
+  });
+
+  alert(archived?"Booking archived.":"Booking restored.");
+  await loadBookings(!archived);
+ }catch(error){
+  alert(error.message);
+ }
+}
+
+async function deleteBooking(id){
+ if(!confirm("Permanently delete this booking?")) return;
+
+ try{
+  await api("/api/admin/bookings/"+encodeURIComponent(id),{
+   method:"DELETE"
+  });
+
+  alert("Booking permanently deleted.");
+  await loadBookings(false);
+ }catch(error){
+  alert(error.message);
+ }
+}
+
+/* ADMIN LOGOUT */
+async function adminLogout(){
+ try{
+  await api("/admin-logout",{method:"POST"});
+ }catch(error){
+  console.log(error);
+ }
+
+ adminToken="";
+ document.getElementById("adminPanel").classList.add("hidden");
+ document.getElementById("adminMessage").textContent="Logged out.";
+}
+
+loadPublicSettings();
+showPaymentQR();
+</script>
+
+</body>
+</html>
