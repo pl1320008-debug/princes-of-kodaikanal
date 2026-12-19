@@ -696,3 +696,4 @@ app.use((error, req, res, next) => {
 app.listen(PORT, () => {
     console.log(`Server running at http://localhost:${PORT}`);
 });
+console.log("Admin password length:", String(process.env.ADMIN_PASSWORD || "").length);
