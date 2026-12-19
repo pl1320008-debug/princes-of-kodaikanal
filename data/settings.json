@@ -1,0 +1,55 @@
+{
+  "regional-residency": {
+    "rooms": "101, 102, 103, 201, 202, 203, 204, 205, 206",
+    "weekday": "1500 - 2000",
+    "weekend": "2000 - 3000",
+    "weekdayPrice": 1800,
+    "weekendPrice": 2300,
+    "advancePercent": 30,
+    "photos": [
+      "/uploads/f3d42ccc-d546-449a-a4e9-dafc8a0f1408.jpg",
+      "/uploads/a6ff1b0e-f8a5-4c9a-bc8d-fe164d149ec5.jpg",
+      "/uploads/f3e1d267-fc3a-4259-b261-f2436ad89280.jpg",
+      "/uploads/0c3a3241-9dfc-44d2-b098-5bc4c18b3862.jpg",
+      "/uploads/868e2a91-acbd-4b7e-8e8e-a9da75c6fb41.jpg",
+      "/uploads/cee5ded0-cda0-44d9-9859-9746794a41ba.jpg",
+      "/uploads/71357975-b182-408c-9ba0-4947844aa79f.jpg",
+      "/uploads/79e03e7e-aadd-4e46-bb6b-99f983825e37.jpg",
+      "/uploads/54a5d304-8d7f-46b3-bc75-2f0b9f987a2e.jpg",
+      "/uploads/fdc66a79-1ea0-4c19-92f9-8b5cec98b9db.jpg",
+      "/uploads/ef990e3f-8839-4ac4-9ca2-8d02f35e39e7.jpg",
+      "/uploads/370b7e39-bdb9-448e-8ba0-1e4db6891d8e.jpg",
+      "/uploads/d120b22f-2a35-44f4-a711-a50605809396.jpg",
+      "/uploads/633ad1f3-ad96-4a7e-97a3-e5ae3556fdf8.jpg",
+      "/uploads/07f1bc67-8bd6-43fa-a158-f9b4b9974249.jpg"
+    ]
+  },
+  "hill-heaven-homestay": {
+    "rooms": "",
+    "weekday": "",
+    "weekend": "",
+    "weekdayPrice": 0,
+    "weekendPrice": 0,
+    "advancePercent": 30,
+    "photos": []
+  },
+  "velan-pleasant": {
+    "rooms": "101 Double, 102 Double, 103 Single, 104 Single, 105 Double",
+    "weekday": "Contact for rate",
+    "weekend": "Contact for rate",
+    "weekdayPrice": 1500,
+    "weekendPrice": 2000,
+    "advancePercent": 30,
+    "photos": [
+      "/uploads/e32affbe-1271-4ae0-8105-24ce2abfcf30.jpg",
+      "/uploads/a52461a3-8ace-40d6-88f7-3e979df18692.jpg",
+      "/uploads/74984207-f496-44a4-9bcd-7d7adf2ea1b5.jpg",
+      "/uploads/aad665ce-d117-4d18-8b52-086aff4f388f.jpg",
+      "/uploads/bf034cfa-715d-4fe3-8463-b088f9645246.jpg",
+      "/uploads/0872b786-5d26-49e0-a0ad-b68fc53f5bea.jpg",
+      "/uploads/49af7dc1-4974-44df-a0f4-0dbba7fb6704.jpg",
+      "/uploads/8382d24d-59b1-44d7-a8bd-c405f2051501.jpg",
+      "/uploads/7526fb1d-fd1f-4c8b-abfb-3aa2938d1db7.jpg"
+    ]
+  }
+}
