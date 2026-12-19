@@ -1,3 +1,4 @@
+require("dotenv").config();
 const express = require("express");
 const path = require("path");
 const fs = require("fs");
@@ -17,6 +18,8 @@ app.use(express.json({ limit: "2mb" }));
 app.use(express.static(path.join(__dirname, "public")));
 
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD;
+console.log("Admin password loaded:", !!ADMIN_PASSWORD);
+
 const sessions = new Set();
 
 const settingsFile = path.join(DATA_DIR, "settings.json");
