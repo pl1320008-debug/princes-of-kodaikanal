@@ -1,4 +1,5 @@
 require("dotenv").config();
+
 const express = require("express");
 const path = require("path");
 const fs = require("fs");
@@ -14,8 +15,20 @@ const UPLOAD_DIR = path.join(__dirname, "public", "uploads");
 fs.mkdirSync(DATA_DIR, { recursive: true });
 fs.mkdirSync(UPLOAD_DIR, { recursive: true });
 
-app.use(express.json({ limit: "2mb" }));
+/* JSON BODY + WEBHOOK RAW BODY */
+
+app.use(express.json({
+    limit: "2mb",
+    verify: (req, res, buf) => {
+        if (req.originalUrl.startsWith("/webhook")) {
+            req.rawBody = Buffer.from(buf);
+        }
+    }
+}));
+
 app.use(express.static(path.join(__dirname, "public")));
+
+/* ADMIN */
 
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD;
 console.log("Admin password loaded:", !!ADMIN_PASSWORD);
@@ -31,6 +44,10 @@ const cottages = [
     "hill-heaven-homestay",
     "velan-pleasant"
 ];
+
+/* WHATSAPP CONFIGURATION */
+
+const VERIFY_TOKEN = process.env.META_VERIFY_TOKEN;
 
 function readJSON(file, fallback) {
     try {
@@ -86,6 +103,7 @@ function calculateAmount(checkin, checkout, weekdayPrice, weekendPrice) {
         date.setDate(date.getDate() + 1)
     ) {
         const day = date.getDay();
+
         const price = (day === 0 || day === 6)
             ? Number(weekendPrice)
             : Number(weekdayPrice);
@@ -106,10 +124,7 @@ function effectiveCheckout(booking) {
 }
 
 function bookingBlocksRoom(booking) {
-    return ![
-        "Rejected",
-        "Cancelled"
-    ].includes(booking.status);
+    return !["Rejected", "Cancelled"].includes(booking.status);
 }
 
 function overlaps(start1, end1, start2, end2) {
@@ -148,8 +163,123 @@ function roomIsUnavailable(cottage, room, checkin, checkout, ignoreId) {
     );
 }
 
+/* WHATSAPP WEBHOOK VERIFICATION */
+
+app.get("/webhook", (req, res) => {
+    const mode = req.query["hub.mode"];
+    const token = req.query["hub.verify_token"];
+    const challenge = req.query["hub.challenge"];
+
+    if (mode === "subscribe" && token === VERIFY_TOKEN) {
+        console.log("WhatsApp webhook verified");
+        return res.status(200).send(challenge);
+    }
+
+    return res.sendStatus(403);
+});
+
+/* WHATSAPP WEBHOOK EVENTS */
+
+app.post("/webhook", (req, res) => {
+    const signature = req.headers["x-hub-signature-256"];
+    const appSecret = process.env.META_APP_SECRET;
+
+    if (!signature || !appSecret || !req.rawBody) {
+        return res.sendStatus(401);
+    }
+
+    const expected = "sha256=" +
+        crypto.createHmac("sha256", appSecret)
+            .update(req.rawBody)
+            .digest("hex");
+
+    const receivedBuffer = Buffer.from(signature);
+    const expectedBuffer = Buffer.from(expected);
+
+    if (
+        receivedBuffer.length !== expectedBuffer.length ||
+        !crypto.timingSafeEqual(receivedBuffer, expectedBuffer)
+    ) {
+        return res.sendStatus(401);
+    }
+
+    console.log(
+        "WhatsApp webhook received:",
+        JSON.stringify(req.body)
+    );
+
+    res.sendStatus(200);
+});
+
+/* SEND WHATSAPP BOOKING MESSAGE */
+
+async function sendBookingNotification(booking) {
+    const token = process.env.META_ACCESS_TOKEN;
+    const phoneId = process.env.META_PHONE_NUMBER_ID;
+    const adminPhone = process.env.META_ADMIN_PHONE;
+    const version = process.env.META_GRAPH_API_VERSION || "v23.0";
+
+    if (!token || !phoneId || !adminPhone) {
+        console.log("WhatsApp settings are incomplete");
+        return;
+    }
+
+    const message =
+        "New Cottage Booking!\n\n" +
+        "Name: " + booking.name + "\n" +
+        "Phone: " + booking.phone + "\n" +
+        "Cottage: " + booking.cottage + "\n" +
+        "Room: " + booking.room + "\n" +
+        "Check-in: " + booking.checkin + "\n" +
+        "Check-out: " + booking.checkout + "\n" +
+        "Guests: " + booking.guests + "\n" +
+        "Nights: " + booking.nights + "\n" +
+        "Total: Rs. " + booking.totalAmount + "\n" +
+        "Advance: Rs. " + booking.advanceAmount + "\n" +
+        "Payment: " + booking.paymentMethod + "\n" +
+        "Status: " + booking.status;
+
+    try {
+        const response = await fetch(
+            `https://graph.facebook.com/${version}/${phoneId}/messages`,
+            {
+                method: "POST",
+                headers: {
+                    "Authorization": `Bearer ${token}`,
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    messaging_product: "whatsapp",
+                    recipient_type: "individual",
+                    to: adminPhone,
+                    type: "text",
+                    text: {
+                        preview_url: false,
+                        body: message
+                    }
+                })
+            }
+        );
+
+        const result = await response.json();
+
+        if (!response.ok) {
+            console.error("WhatsApp send failed:", result);
+            return;
+        }
+
+        console.log("WhatsApp booking notification sent");
+
+    } catch (error) {
+        console.error("WhatsApp notification error:", error);
+    }
+}
+
+/* PHOTO UPLOAD */
+
 const storage = multer.diskStorage({
     destination: (req, file, cb) => cb(null, UPLOAD_DIR),
+
     filename: (req, file, cb) => {
         const ext = path.extname(file.originalname).toLowerCase();
         cb(null, crypto.randomUUID() + ext);
@@ -158,10 +288,12 @@ const storage = multer.diskStorage({
 
 const upload = multer({
     storage,
+
     limits: {
         fileSize: 5 * 1024 * 1024,
         files: 20
     },
+
     fileFilter: (req, file, cb) => {
         if (file.mimetype.startsWith("image/")) {
             cb(null, true);
@@ -172,6 +304,7 @@ const upload = multer({
 });
 
 /* ADMIN LOGIN */
+
 app.post("/admin-login", (req, res) => {
     const password = String(req.body.password || "");
 
@@ -189,17 +322,20 @@ app.post("/admin-login", (req, res) => {
 });
 
 /* ADMIN LOGOUT */
+
 app.post("/admin-logout", requireAdmin, (req, res) => {
     sessions.delete(req.headers.authorization);
     res.json({ success: true });
 });
 
 /* GET SETTINGS */
+
 app.get("/api/settings", (req, res) => {
     res.json(readJSON(settingsFile, {}));
 });
 
 /* SAVE SETTINGS */
+
 app.post("/api/settings", requireAdmin, (req, res) => {
     const incoming = req.body || {};
     const current = readJSON(settingsFile, {});
@@ -212,18 +348,23 @@ app.post("/api/settings", requireAdmin, (req, res) => {
         updated[id] = {
             ...oldData,
             ...newData,
+
             rooms: String(newData.rooms ?? oldData.rooms ?? ""),
             weekday: String(newData.weekday ?? oldData.weekday ?? ""),
             weekend: String(newData.weekend ?? oldData.weekend ?? ""),
+
             weekdayPrice: Number(
                 newData.weekdayPrice ?? oldData.weekdayPrice ?? 0
             ),
+
             weekendPrice: Number(
                 newData.weekendPrice ?? oldData.weekendPrice ?? 0
             ),
+
             advancePercent: Number(
                 newData.advancePercent ?? oldData.advancePercent ?? 30
             ),
+
             photos: Array.isArray(oldData.photos)
                 ? oldData.photos
                 : []
@@ -239,18 +380,23 @@ app.post("/api/settings", requireAdmin, (req, res) => {
 });
 
 /* PHOTO UPLOAD */
+
 app.post(
     "/api/photos/:cottage",
     requireAdmin,
+
     (req, res, next) => {
         if (!validCottage(req.params.cottage)) {
             return res.status(400).json({
                 message: "Invalid cottage"
             });
         }
+
         next();
     },
+
     upload.array("photos", 20),
+
     (req, res) => {
         const id = req.params.cottage;
         const settings = readJSON(settingsFile, {});
@@ -301,6 +447,7 @@ app.post(
 );
 
 /* ROOM AVAILABILITY */
+
 app.get("/api/availability", (req, res) => {
     const { cottage, checkin, checkout } = req.query;
 
@@ -316,6 +463,7 @@ app.get("/api/availability", (req, res) => {
     }
 
     const settings = readJSON(settingsFile, {});
+
     const rooms = String(settings[cottage]?.rooms || "")
         .split(",")
         .map(room => room.trim())
@@ -334,6 +482,7 @@ app.get("/api/availability", (req, res) => {
 });
 
 /* BOOKING REQUEST */
+
 app.post("/api/booking", (req, res) => {
     const {
         name,
@@ -447,9 +596,11 @@ app.post("/api/booking", (req, res) => {
         advancePaid: 0,
         balanceAmount: amount.total,
         paymentMethod,
+
         paymentStatus: paymentMethod === "cash"
             ? "Pay on Arrival"
             : "Not Paid",
+
         status: "Pending",
         archived: false,
         createdAt: new Date().toISOString()
@@ -457,7 +608,14 @@ app.post("/api/booking", (req, res) => {
 
     const bookings = readJSON(bookingsFile, []);
     bookings.push(booking);
+
     saveJSON(bookingsFile, bookings);
+
+    /* SEND WHATSAPP NOTIFICATION */
+
+    sendBookingNotification(booking).catch(error => {
+        console.error("WhatsApp notification error:", error);
+    });
 
     res.json({
         success: true,
@@ -467,6 +625,7 @@ app.post("/api/booking", (req, res) => {
 });
 
 /* ADMIN BOOKING LIST */
+
 app.get("/api/admin/bookings", requireAdmin, (req, res) => {
     const bookings = readJSON(bookingsFile, []);
     const showArchived = req.query.archived === "true";
@@ -477,9 +636,13 @@ app.get("/api/admin/bookings", requireAdmin, (req, res) => {
 });
 
 /* UPDATE BOOKING */
+
 app.patch("/api/admin/bookings/:id", requireAdmin, (req, res) => {
     const bookings = readJSON(bookingsFile, []);
-    const booking = bookings.find(item => item.id === req.params.id);
+
+    const booking = bookings.find(
+        item => item.id === req.params.id
+    );
 
     if (!booking) {
         return res.status(404).json({
@@ -580,8 +743,15 @@ app.patch("/api/admin/bookings/:id", requireAdmin, (req, res) => {
 });
 
 /* MANUAL ROOM BLOCK */
+
 app.post("/api/admin/blocks", requireAdmin, (req, res) => {
-    const { cottage, room, checkin, checkout, action } = req.body || {};
+    const {
+        cottage,
+        room,
+        checkin,
+        checkout,
+        action
+    } = req.body || {};
 
     if (
         !validCottage(cottage) ||
@@ -596,6 +766,7 @@ app.post("/api/admin/blocks", requireAdmin, (req, res) => {
     }
 
     const settings = readJSON(settingsFile, {});
+
     const rooms = String(settings[cottage]?.rooms || "")
         .split(",")
         .map(item => item.trim());
@@ -613,7 +784,12 @@ app.post("/api/admin/blocks", requireAdmin, (req, res) => {
             !(
                 block.cottage === cottage &&
                 String(block.room) === String(room) &&
-                overlaps(checkin, checkout, block.checkin, block.checkout)
+                overlaps(
+                    checkin,
+                    checkout,
+                    block.checkin,
+                    block.checkout
+                )
             )
         );
 
@@ -655,13 +831,16 @@ app.post("/api/admin/blocks", requireAdmin, (req, res) => {
 });
 
 /* LIST ROOM BLOCKS */
+
 app.get("/api/admin/blocks", requireAdmin, (req, res) => {
     res.json(readJSON(blocksFile, []));
 });
 
 /* PERMANENT DELETE BOOKING */
+
 app.delete("/api/admin/bookings/:id", requireAdmin, (req, res) => {
     const bookings = readJSON(bookingsFile, []);
+
     const index = bookings.findIndex(
         item => item.id === req.params.id
     );
@@ -682,18 +861,29 @@ app.delete("/api/admin/bookings/:id", requireAdmin, (req, res) => {
 });
 
 /* HOME PAGE */
+
 app.get("/", (req, res) => {
     res.sendFile(path.join(__dirname, "public", "index.html"));
 });
 
 /* ERROR HANDLER */
+
 app.use((error, req, res, next) => {
+    console.error(error);
+
     res.status(400).json({
         message: error.message || "Something went wrong"
     });
 });
 
+/* START SERVER */
+
 app.listen(PORT, () => {
     console.log(`Server running at http://localhost:${PORT}`);
+    console.log("WhatsApp webhook: /webhook");
 });
-console.log("Admin password length:", String(process.env.ADMIN_PASSWORD || "").length);
+
+console.log(
+    "Admin password length:",
+    String(process.env.ADMIN_PASSWORD || "").length
+);
