@@ -31,7 +31,28 @@
     "weekdayPrice": 0,
     "weekendPrice": 0,
     "advancePercent": 30,
-    "photos": []
+    "photos": [
+  "/uploads/IMG-20261229-WA0004.jpg",
+  "/uploads/IMG-20261229-WA0007.jpg",
+  "/uploads/IMG-20261229-WA0014.jpg",
+  "/uploads/IMG-20261229-WA0015.jpg",
+  "/uploads/IMG-20261229-WA0016.jpg",
+  "/uploads/IMG-20261229-WA0017.jpg",
+  "/uploads/IMG-20261229-WA0019.jpg",
+  "/uploads/IMG-20261229-WA0021.jpg",
+  "/uploads/IMG-20261229-WA0024.jpg",
+  "/uploads/IMG-20261229-WA0025.jpg",
+  "/uploads/IMG-20261229-WA0027.jpg",
+  "/uploads/IMG-20261229-WA0028.jpg",
+  "/uploads/IMG-20261229-WA0032.jpg",
+  "/uploads/IMG-20261229-WA0039.jpg",
+  "/uploads/IMG-20261229-WA0041.jpg",
+  "/uploads/IMG-20261229-WA0042.jpg",
+  "/uploads/IMG-20261229-WA0043.jpg",
+  "/uploads/IMG-20261229-WA0044.jpg",
+  "/uploads/IMG-20261229-WA0045.jpg",
+  "/uploads/IMG-20261229-WA0046.jpg"
+]
   },
   "velan-pleasant": {
     "rooms": "101 Double, 102 Double, 103 Single, 104 Single, 105 Double",
